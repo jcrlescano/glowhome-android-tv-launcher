@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Glowhome</string>
+    <string name="not_available">%1$s isn\'t available on this TV</string>
+    <string name="bluetooth_permission">Allow Nearby devices for Glowhome to use this tile</string>
+    <string name="home_button_name">Glowhome Home button</string>
+    <string name="home_button_description">Opens Glowhome when you press Home. It only acts on the Home button, and it doesn\'t store or send anything. Turn it off to go back to Google TV.</string>
+    <string name="now_playing_name">Glowhome Continue watching</string>
+</resources>

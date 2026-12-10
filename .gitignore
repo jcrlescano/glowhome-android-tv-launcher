@@ -1,0 +1,22 @@
+# Build output
+.gradle/
+.kotlin/
+build/
+*.apk
+*.aab
+
+# This computer only
+local.properties
+.idea/
+.claude/
+*.iml
+*.log
+
+# Signing keys
+*.jks
+*.keystore
+*.p12
+keystore.properties
+
+# Notes, package lists and old builds from one TV
+/backup/

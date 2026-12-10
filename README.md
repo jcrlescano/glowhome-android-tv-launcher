@@ -94,9 +94,9 @@ Release builds are signed with your computer's debug key. That is fine for your 
 
 Google TV can keep the Home button for itself, even when another launcher is set as the default. Glowhome includes a small accessibility service that opens Glowhome when Home is pressed.
 
-On the TV, open **Settings > Accessibility > Glowhome Home button** and turn it on. It also opens Glowhome after the TV starts. To give the button back to Google TV, turn it off again.
+On the TV, open **Settings > Accessibility > Glowhome Home button** and turn it on. It also opens Glowhome when the TV starts or wakes from standby. Google TV may show for a moment first. To give the button back to Google TV, turn it off again.
 
-The helper handles only the Home key. It runs in its own small process, so the button still answers when the TV is busy.
+The helper handles only the Home key, and Android tells it when a Google TV screen opens. It cannot read what is on screen. It runs in its own small process, so the button still answers when the TV is busy.
 
 `adb shell am force-stop com.example.tvdashboard` can switch the helper off. If that happens, turn it on again in Accessibility.
 

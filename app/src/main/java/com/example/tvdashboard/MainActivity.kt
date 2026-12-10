@@ -228,6 +228,7 @@ class MainActivity : ComponentActivity() {
             TV_SETTINGS -> Intent(Settings.ACTION_SETTINGS)
             else -> packageManager.getLeanbackLaunchIntentForPackage(id)
         }
+        if (id == GOOGLE_TV) sendBroadcast(Intent(HomeButtonService.GOOGLE_TV_CHOSEN).setPackage(packageName))
         if (start(name, intent)) ui.store.recordOpened(id)
     }
 

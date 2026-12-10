@@ -6,9 +6,17 @@ A calm, fast home screen for Android TV. The whole room takes on the color of th
 
 Built with Kotlin and Jetpack Compose for a 2 GB Xiaomi TV running Android 14 (Google TV).
 
-> **Status:** version 2.0 builds and passes lint. Testing on the TV is in progress.
->
-> The pictures on this page are from the design. The app follows it closely, with a few differences listed under [Differences from the design](#differences-from-the-design).
+## On a real TV
+
+Screenshots from a Xiaomi MiTV-MZTU0:
+
+| | |
+|---|---|
+| **Home, dark** ![Home on the TV, dark](docs/tv/home-dark.png) | **Home, light** ![Home on the TV, light](docs/tv/home-light.png) |
+| **All apps** ![All apps on the TV](docs/tv/all-apps.png) | **Arrange favorites** ![Arrange favorites on the TV](docs/tv/arrange.png) |
+| **Quick settings** ![Quick settings on the TV](docs/tv/quick-settings.png) | **Screensaver** ![Screensaver on the TV](docs/tv/screensaver.png) |
+
+On that TV, Glowhome and its Home button helper used about 41 MB of memory, and Google's launcher about 75 MB (PSS, one measurement).
 
 ## Features
 
@@ -23,7 +31,9 @@ Built with Kotlin and Jetpack Compose for a 2 GB Xiaomi TV running Android 14 (G
 - **Google TV stays installed**, with its own button in the top bar.
 - **Private.** Glowhome has no internet permission, no account and no tracking.
 
-## Screens
+## The design
+
+The app follows these pictures closely. See [Differences from the design](#differences-from-the-design).
 
 | | |
 |---|---|

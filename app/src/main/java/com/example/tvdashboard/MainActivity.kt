@@ -227,6 +227,8 @@ class MainActivity : ComponentActivity() {
 
     /** Starts a screen, or says that [name] is not available. Never crashes when it is missing. */
     fun start(name: String, intent: Intent?): Boolean {
+        // Otherwise the TV's settings come back on the page that was open last.
+        if (intent?.action?.startsWith("android.settings.") == true) intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TASK)
         val started = intent != null && try {
             startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             true

@@ -44,7 +44,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -62,6 +61,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 
 @Composable
 private fun PageFrame(content: @Composable ColumnScope.() -> Unit) {
@@ -110,7 +110,7 @@ fun AllAppsPage(ui: Ui) {
         }
         Grid(list, 6, 14.dp, Modifier.weight(1f), 48.dp, { it.id }) { app, modifier ->
             AppTile(
-                app, ui.pageSpots, 84.dp, modifier.alpha(if (app.id in store.hidden) 0.5f else 1f),
+                app, ui.pageSpots, 84.dp, modifier, dim = if (app.id in store.hidden) 0.5f else 1f,
                 id = if (app == list.first()) FIRST else app.id,
                 onHold = { ui.show(Sheet.Options(app.id)) }, onFocus = { ui.accent = app.accent },
             ) { ui.host.open(app.id) }
@@ -119,8 +119,8 @@ fun AllAppsPage(ui: Ui) {
     }
 }
 
-/** An HDMI port. [device] is the name the connected device reports, if any. */
-data class Port(val id: String, val number: Int, val connected: Boolean, val device: String?)
+/** An HDMI port. [signal] is null when the TV does not know. [device] is the name the connected device reports, if any. */
+data class Port(val id: String, val number: Int, val signal: Boolean?, val device: String?)
 
 /** This TV (Xiaomi MiTV-MZTU0) calls HDMI 1 "HW2", HDMI 2 "HW3" and HDMI 3 "HW4". */
 private val portIds = (1..3).map { "com.mediatek.tis/.HdmiInputService/HW${it + 1}" }
@@ -131,7 +131,13 @@ private fun Context.ports(): List<Port> {
     return portIds.mapIndexed { i, id ->
         val state = runCatching { tv?.getInputState(id) }.getOrNull()
         val device = inputs.find { it.parentId == id && it.type == TvInputInfo.TYPE_HDMI }?.loadLabel(this)?.toString()
-        Port(id, i + 1, state == TvInputManager.INPUT_STATE_CONNECTED || state == TvInputManager.INPUT_STATE_CONNECTED_STANDBY, device)
+        // Android also reports "standby" for a port it knows nothing about, so that is not a sign of a device.
+        val signal = when (state) {
+            TvInputManager.INPUT_STATE_CONNECTED -> true
+            TvInputManager.INPUT_STATE_DISCONNECTED -> false
+            else -> null
+        }
+        Port(id, i + 1, signal, device)
     }
 }
 
@@ -191,12 +197,12 @@ private fun PortCard(port: Port, name: String?, ui: Ui, id: String, modifier: Mo
         Title("${port.number}", 150.sp, Modifier.align(Alignment.TopEnd).padding(end = 14.dp), color = look.glass2)
         Column(Modifier.fillMaxSize().padding(20.dp), Arrangement.SpaceBetween) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Dot(if (port.connected) Color(0xFF2FD27A) else look.line, glow = port.connected)
-                Label(if (port.connected) "Signal" else "No signal", 11.sp, weight = 600, color = look.sub)
+                if (port.signal != null) Dot(if (port.signal) Color(0xFF2FD27A) else look.line, glow = port.signal)
+                Label(if (port.signal == null) "" else if (port.signal) "Signal" else "No signal", 11.sp, weight = 600, color = look.sub)
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Title(title, 26.sp, spacing = (-0.5).sp)
-                val detail = port.device ?: if (port.connected) "Device connected" else "Nothing connected"
+                val detail = port.device ?: if (port.signal == null) "Press OK to switch" else if (port.signal) "Device connected" else "Nothing connected"
                 Label(if (name != null) "HDMI ${port.number} · $detail" else detail, 12.sp, weight = 400, color = look.sub)
             }
         }
@@ -412,14 +418,14 @@ fun ArrangePage(ui: Ui) {
                             val mine = app.id == ui.moving
                             val view = remember { BringIntoViewRequester() }
                             if (mine) LaunchedEffect(store.favorites) { view.bringIntoView() }
-                            Box(Modifier.width(width).bringIntoViewRequester(view)) {
+                            Box(Modifier.zIndex(if (mine) 1f else 0f).width(width).bringIntoViewRequester(view)) {
                                 AppTile(
-                                    app, ui.pageSpots, 84.dp, Modifier.fillMaxWidth().alpha(if (moving == null || mine) 1f else 0.6f),
+                                    app, ui.pageSpots, 84.dp, Modifier.fillMaxWidth(), dim = if (moving == null || mine) 1f else 0.6f,
                                     raise = if (mine) 8.dp else 0.dp, onFocus = { ui.accent = app.accent },
                                 ) { ui.moving = if (mine) null else app.id }
                                 if (mine) {
-                                    Glyph(Icon.Left, 18.dp, look.text, Modifier.align(Alignment.CenterStart).offset(x = (-23).dp, y = (-8).dp), 2.6f)
-                                    Glyph(Icon.Right, 18.dp, look.text, Modifier.align(Alignment.CenterEnd).offset(x = 23.dp, y = (-8).dp), 2.6f)
+                                    Glyph(Icon.Left, 18.dp, look.text, Modifier.zIndex(2f).align(Alignment.CenterStart).offset(x = (-4).dp, y = (-8).dp), 2.6f)
+                                    Glyph(Icon.Right, 18.dp, look.text, Modifier.zIndex(2f).align(Alignment.CenterEnd).offset(x = 4.dp, y = (-8).dp), 2.6f)
                                 }
                             }
                         }
@@ -435,6 +441,7 @@ fun ArrangePage(ui: Ui) {
                                 // This tile is about to go, so hand the focus to its neighbor.
                                 val next = rest.getOrNull(i + 1) ?: rest.getOrNull(i - 1)
                                 store.addFavorite(app.id)
+                                ui.pageSpots.cover()
                                 ui.pageSpots.last = next?.id ?: "done"
                                 ui.refocus()
                             }
@@ -492,7 +499,7 @@ fun FirstRun(ui: Ui) {
             Pill("Start", ui.pageSpots, FIRST, 42.dp, Modifier.padding(top = 8.dp), size = 15.sp, side = 28.dp) {
                 store.chooseFavorites(picked)
                 store.finishSetUp()
-                ui.home.last = null
+                ui.goHome()
             }
         }
         Column(Modifier.weight(1f)) {
@@ -507,7 +514,7 @@ fun FirstRun(ui: Ui) {
                             row.forEach { app ->
                                 val on = app.id in picked
                                 Box(Modifier.weight(1f)) {
-                                    AppTile(app, ui.pageSpots, 75.dp, Modifier.fillMaxWidth().alpha(if (on) 1f else 0.5f), badge = 24.dp, name = 11.sp) {
+                                    AppTile(app, ui.pageSpots, 75.dp, Modifier.fillMaxWidth(), dim = if (on) 1f else 0.5f, badge = 24.dp, name = 11.sp) {
                                         picked = if (on) picked - app.id else picked + app.id
                                     }
                                     if (on) {

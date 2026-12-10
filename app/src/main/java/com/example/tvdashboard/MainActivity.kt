@@ -29,6 +29,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -77,6 +78,7 @@ class Ui(val store: Store, val host: MainActivity) {
         private set
 
     fun show(next: Page, focus: String = FIRST) {
+        home.cover()
         pageSpots = Spots(focus)
         query = ""
         accent = hero.accent
@@ -84,6 +86,7 @@ class Ui(val store: Store, val host: MainActivity) {
     }
 
     fun show(next: Sheet) {
+        (if (page == null) home else pageSpots).cover()
         sheetSpots = Spots(FIRST)
         sheet = next
     }
@@ -286,8 +289,9 @@ private fun App(ui: Ui, homeHelperOn: Boolean) {
     }
 
     // Whatever is on top gets the focus, on the button that had it last.
-    LaunchedEffect(page, sheet, store.setUp, ui.saver, ui.focusCalls) {
-        when {
+    val inFront = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(page, sheet, store.setUp, ui.saver, ui.focusCalls, inFront) {
+        if (inFront) when {
             sheet != null -> ui.sheetSpots
             page != null || !store.setUp -> ui.pageSpots
             else -> ui.home

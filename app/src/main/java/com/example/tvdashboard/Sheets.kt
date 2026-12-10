@@ -104,6 +104,7 @@ fun QuickSettings(ui: Ui) {
                     ThemeMode.entries.forEach { mode ->
                         Choice(mode.name, store.theme == mode, spots, if (store.theme == mode) FIRST else mode.name, Modifier.weight(1f)) {
                             // The chosen button is always the one to start from, so the ids swap here.
+                            spots.cover()
                             spots.last = FIRST
                             store.chooseTheme(mode)
                             ui.refocus()

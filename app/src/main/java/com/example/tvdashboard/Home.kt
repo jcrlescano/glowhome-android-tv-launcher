@@ -30,7 +30,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -83,8 +83,8 @@ fun Home(ui: Ui) {
     val resume = resumeTiles(ui)
     val spots = ui.home
     val firstFavorite = favorites.firstOrNull()?.id ?: ALL_APPS
+    SideEffect { spots.first = firstFavorite }
 
-    // "Home opens on Favorites": the first one is the place to go back to.
     Column(
         Modifier
             .fillMaxSize()

@@ -16,7 +16,7 @@ Built with Kotlin and Jetpack Compose for a 2 GB Xiaomi TV running Android 14 (G
 - **Continue watching.** Shows what is playing or paused in apps that share it, then the apps you opened recently.
 - **All apps, A to Z.** New apps appear on their own, with a tile color taken from their icon.
 - **Search.** Find an app, or send your words to Google TV, YouTube or Google Play.
-- **Inputs.** See which HDMI ports have a signal, switch to one, and give it your own name.
+- **Inputs.** Switch to an HDMI port and give it your own name. Shows whether it has a signal, on TVs that report it.
 - **Quick settings.** Wi-Fi, Bluetooth, theme, volume and picture, without leaving Home.
 - **Dark, Light or Auto.** Auto is light from 7:00 to 18:00.
 - **Clock screensaver** after five idle minutes on Home.
@@ -102,6 +102,7 @@ Some apps share no title at all. Those appear only as recently opened. Glowhome 
 
 - Wi-Fi shows "Connected" and not the network's name, because Android asks for location permission to read it.
 - Picture opens the TV's own screen. Picture modes differ for each TV maker.
+- Inputs shows "Signal" or "No signal" only when the TV reports it. The Xiaomi MiTV-MZTU0 does not.
 - New apps go to All apps. You choose which ones become favorites.
 
 ## Permissions

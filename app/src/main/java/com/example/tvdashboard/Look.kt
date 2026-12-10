@@ -50,6 +50,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -271,7 +272,7 @@ private val softBox by lazy(LazyThreadSafetyMode.NONE) {
 
 /** Grows, and shows a ring and a glow in [accent], while [on]. */
 @Composable
-fun Modifier.lit(on: Boolean, accent: Color, radius: Dp, grow: Float = 1.08f, glow: Float = 0.5f, shadow: Boolean = false, raise: Dp = 0.dp): Modifier {
+fun Modifier.lit(on: Boolean, accent: Color, radius: Dp, grow: Float = 1.08f, glow: Float = 0.5f, shadow: Boolean = false, raise: Dp = 0.dp, dim: Float = 1f): Modifier {
     val look = LocalLook.current
     val lift = animateFloatAsState(if (on) 1f else 0f, tween(180), label = "lift")
     val tint = remember(accent) { ColorFilter.tint(accent) }
@@ -283,6 +284,9 @@ fun Modifier.lit(on: Boolean, accent: Color, radius: Dp, grow: Float = 1.08f, gl
             scaleX = s
             scaleY = s
             translationY = -raise.toPx() * lift.value
+            alpha = dim
+            // The usual way to fade cuts off everything outside the tile, such as its ring.
+            compositingStrategy = CompositingStrategy.ModulateAlpha
         }
         .drawBehind {
             val l = lift.value
@@ -323,13 +327,25 @@ fun Modifier.dashed(color: Color, radius: Dp) = drawBehind {
 
 /** Remembers which button of a screen has focus, so it can be given back after something covered it. */
 @Stable
-class Spots(private val first: String, var last: String? = null) {
+class Spots(var first: String, var last: String? = null) {
     private val all = HashMap<String, FocusRequester>()
+    private var ready = false
 
     fun of(id: String) = all.getOrPut(id) { FocusRequester() }
 
+    /** Call when something covers this screen: keeps [last] as it is until [restore]. */
+    fun cover() {
+        ready = false
+    }
+
+    /** Ignores the focus that moves by itself, before the first [restore] or when a cover goes away. */
+    fun focused(id: String) {
+        if (ready) last = id
+    }
+
     /** Tries the last button, then [first], then any other, because a button may be gone by now. */
     fun restore() {
+        ready = true
         (listOfNotNull(last, first) + all.keys.toList()).any { id ->
             runCatching { all.getValue(id).requestFocus() }.isSuccess
         }
@@ -355,7 +371,7 @@ fun Modifier.press(spots: Spots, id: String, label: String, onHold: (() -> Unit)
     return this
         .focusRequester(spots.of(id))
         .onFocusChanged {
-            if (it.isFocused) spots.last = id else state.down = false
+            if (it.isFocused) spots.focused(id) else state.down = false
             onFocus(it.isFocused)
         }
         .onKeyEvent { event ->
@@ -398,6 +414,7 @@ fun AppTile(
     badge: Dp = 26.dp,
     name: TextUnit = 13.sp,
     raise: Dp = 0.dp,
+    dim: Float = 1f,
     onHold: (() -> Unit)? = null,
     onFocus: () -> Unit = {},
     onClick: () -> Unit,
@@ -406,7 +423,7 @@ fun AppTile(
     var on by remember { mutableStateOf(false) }
     Column(
         modifier
-            .lit(on, app.accent, 12.dp, shadow = true, raise = raise)
+            .lit(on, app.accent, 12.dp, shadow = true, raise = raise, dim = dim)
             .press(spots, id, app.name, onHold, { on = it; if (it) onFocus() }, onClick)
             .height(height)
             .background(if (app.system) look.system else app.bg, RoundedCornerShape(12.dp))

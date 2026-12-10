@@ -90,7 +90,7 @@ fun QuickSettings(ui: Ui) {
         ) {
             Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), Arrangement.SpaceBetween) {
                 Title("Quick settings", 22.sp, Modifier.alignByBaseline(), spacing = (-0.5).sp)
-                Label(clock(ui), 12.sp, Modifier.alignByBaseline(), color = look.muted)
+                Label(clock(ui.now), 12.sp, Modifier.alignByBaseline(), color = look.muted)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 BigToggle(network.first, network.second, Icon.Wifi, network.second != "Not connected", spots, "wifi", Modifier.weight(1f)) {

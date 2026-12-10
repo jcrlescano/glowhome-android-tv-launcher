@@ -33,7 +33,6 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import java.util.Calendar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -262,15 +261,13 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun App(ui: Ui, homeHelperOn: Boolean) {
     val store = ui.store
-    val hour = Calendar.getInstance().apply { timeInMillis = ui.now }.get(Calendar.HOUR_OF_DAY)
-    val light = store.theme == ThemeMode.Light || store.theme == ThemeMode.Auto && hour in 7..17
     val page = ui.page
     val sheet = ui.sheet
 
     // While Glowhome stands in for the Home screen, Back must not close it and reveal Google TV.
     BackHandler(enabled = page != null || sheet != null || homeHelperOn || !store.setUp) { ui.back() }
 
-    CompositionLocalProvider(LocalLook provides if (light) LightLook else DarkLook) {
+    CompositionLocalProvider(LocalLook provides store.look(ui.now)) {
         Box(Modifier.fillMaxSize()) {
             Room({ if (page == null && store.setUp) ui.hero.accent else ui.accent }, ui.saver)
             Home(ui)
@@ -292,7 +289,7 @@ private fun App(ui: Ui, homeHelperOn: Boolean) {
                     }
                 }
             } else {
-                Screensaver(ui)
+                Screensaver(store, ui.now, ui.playing, ui.hero.accent)
             }
         }
     }

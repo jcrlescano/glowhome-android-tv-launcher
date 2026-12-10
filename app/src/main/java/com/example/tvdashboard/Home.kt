@@ -197,9 +197,9 @@ private fun SectionLine(title: String, note: String) {
 
 /** "9:41", in the TV's own 12 or 24 hour style. */
 @Composable
-fun clock(ui: Ui): String {
+fun clock(now: Long): String {
     val context = LocalContext.current
-    return DateFormat.format(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm", ui.now).toString()
+    return DateFormat.format(if (DateFormat.is24HourFormat(context)) "HH:mm" else "h:mm", now).toString()
 }
 
 fun longDate(time: Long): String = DateFormat.format(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEMMMMd"), time).toString()
@@ -209,7 +209,7 @@ private fun ClockLine(ui: Ui) {
     val hour = Calendar.getInstance().apply { timeInMillis = ui.now }.get(Calendar.HOUR_OF_DAY)
     val greeting = if (hour < 12) "Good morning" else if (hour < 18) "Good afternoon" else "Good evening"
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Title(clock(ui), 26.sp, Modifier.alignByBaseline(), weight = 600, spacing = (-0.5).sp)
+        Title(clock(ui.now), 26.sp, Modifier.alignByBaseline(), weight = 600, spacing = (-0.5).sp)
         Label("$greeting · ${longDate(ui.now)}", 13.sp, Modifier.alignByBaseline(), color = LocalLook.current.sub)
     }
 }
@@ -344,21 +344,21 @@ private fun Bar(progress: Float, color: Color, track: Color) {
     )
 }
 
-/** Shown after five idle minutes on Home. Moves a little every minute, so nothing stays in one place. */
+/** Shown after five idle minutes on Home, and by [GlowDream] everywhere else. Moves a little every minute, so nothing stays in one place. */
 @Composable
-fun Screensaver(ui: Ui) {
+fun Screensaver(store: Store, now: Long, playing: List<Playing>?, accent: Color) {
     val look = LocalLook.current
-    val step = (ui.now / 60_000 % 8).toInt()
-    val paused = ui.playing.orEmpty().firstOrNull { ui.store.app(it.app) != null }
+    val step = (now / 60_000 % 8).toInt()
+    val paused = playing.orEmpty().firstOrNull { store.app(it.app) != null }
     Column(
         Modifier.fillMaxSize().padding(start = (60 + step * 6).dp, bottom = (48 + (step % 4) * 8).dp),
         Arrangement.spacedBy(5.dp, Alignment.Bottom),
     ) {
-        Title(clock(ui), 140.sp, weight = 600, spacing = (-5).sp)
-        Label(longDate(ui.now), 20.sp, color = look.sub)
+        Title(clock(now), 140.sp, weight = 600, spacing = (-5).sp)
+        Label(longDate(now), 20.sp, color = look.sub)
         Row(Modifier.padding(top = 18.dp), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
-            val app = paused?.let { ui.store.app(it.app) }
-            Dot(app?.accent ?: ui.hero.accent)
+            val app = paused?.let { store.app(it.app) }
+            Dot(app?.accent ?: accent)
             val state = app?.let { (if (paused.playing) "Playing on " else "Paused on ") + it.name + " · press" } ?: "Press"
             Label("$state any button to return", 12.sp, weight = 400, color = look.sub)
         }

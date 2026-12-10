@@ -33,6 +33,8 @@ class HomeButtonService : AccessibilityService() {
     }
 
     private fun openLauncher() {
+        // Home never reaches the screensaver, because this service takes it first.
+        sendBroadcast(Intent(GlowDream.END).setPackage(packageName))
         startActivity(
             Intent(this, MainActivity::class.java)
                 .setAction(Intent.ACTION_MAIN)

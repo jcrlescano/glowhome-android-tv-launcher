@@ -28,7 +28,7 @@ On that TV, Glowhome and its Home button helper used about 41 MB of memory, and 
 - **Inputs.** Switch to an HDMI port and give it your own name. Shows whether it has a signal, on TVs that report it.
 - **Quick settings.** Wi-Fi, Bluetooth, theme, volume and picture, without leaving Home.
 - **Dark, Light or Auto.** Auto is light from 7:00 to 18:00.
-- **Clock screensaver** after five idle minutes on Home.
+- **Clock screensaver** after five idle minutes on Home. It can also [replace the TV's own screensaver](#use-the-glowhome-screensaver-everywhere).
 - **Google TV stays installed**, with its own button in the top bar.
 - **Private.** Glowhome has no internet permission, no account and no tracking.
 
@@ -99,6 +99,22 @@ On the TV, open **Settings > Accessibility > Glowhome Home button** and turn it 
 The helper handles only the Home key. It runs in its own small process, so the button still answers when the TV is busy.
 
 `adb shell am force-stop com.example.tvdashboard` can switch the helper off. If that happens, turn it on again in Accessibility.
+
+## Use the Glowhome screensaver everywhere
+
+Google TV's screensaver is a separate app, so it still appears over other apps until you choose Glowhome instead:
+
+```powershell
+adb shell settings put secure screensaver_components com.example.tvdashboard/.GlowDream
+```
+
+It starts after the TV's own idle time, and any button closes it. To bring back the original:
+
+```powershell
+adb shell settings delete secure screensaver_components
+```
+
+Do this before you uninstall Glowhome, too.
 
 ## Continue watching
 
@@ -172,6 +188,7 @@ Everything is in `app/src/main/java/com/example/tvdashboard`. The package keeps 
 | `Look.kt` | Colors, text, icons, the glow, focus and tiles |
 | `Store.kt` | The app list and saved choices |
 | `NowPlaying.kt` | Follows media sessions for Continue watching |
+| `GlowDream.kt` | The clock as the TV's screensaver |
 | `HomeButtonService.kt` | The Home button helper |
 
 Check a change with:

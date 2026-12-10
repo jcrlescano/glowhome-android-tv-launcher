@@ -84,6 +84,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import java.util.Calendar
 import kotlinx.coroutines.delay
 
 // The design is drawn at 1920 by 1080. The TV shows that as 960 by 540 dp, so sizes here are half of the design's.
@@ -126,6 +127,12 @@ val LightLook = Look(
     line = Ink.copy(0.22f), ring = Ink, inverse = Ink, inverseText = Color.White, scrim = Color(0xFFEEF1F7).copy(0.78f),
     danger = Color(0xFFB4232A), glow = 0.30f, rest = 0.12f, system = Color.White, systemBadge = Color(0xFFE3E7F0),
 )
+
+/** Auto is light from 7:00 to 18:00. */
+fun Store.look(now: Long): Look {
+    val hour = Calendar.getInstance().apply { timeInMillis = now }.get(Calendar.HOUR_OF_DAY)
+    return if (theme == ThemeMode.Light || theme == ThemeMode.Auto && hour in 7..17) LightLook else DarkLook
+}
 
 val LocalLook = staticCompositionLocalOf { DarkLook }
 

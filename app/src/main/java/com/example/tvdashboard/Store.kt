@@ -8,18 +8,24 @@ import android.content.IntentFilter
 import android.content.pm.ApplicationInfo
 import android.content.pm.ResolveInfo
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.edit
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.drawable.toBitmap
+import androidx.core.graphics.scale
+import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -40,6 +46,9 @@ data class App(
     val system: Boolean = false,
     val removable: Boolean = false,
 )
+
+/** The last thing played in an app. [progress] is 0 to 1, or null when the app does not share it. */
+data class Watched(val app: String, val title: String, val progress: Float?, val at: Long)
 
 enum class ThemeMode { Light, Dark, Auto }
 
@@ -100,6 +109,14 @@ class Store private constructor(private val context: Context) {
     /** When each app was last opened from Glowhome, latest first. */
     var opened by mutableStateOf(readOpened())
         private set
+    /** Latest first. Stays on this TV, like everything here. */
+    var watched by mutableStateOf(readWatched())
+        private set
+
+    /** Small pictures for [watched], by app. */
+    var art by mutableStateOf(emptyMap<String, ImageBitmap>())
+        private set
+    private val artFolder = File(context.filesDir, "art")
     var inputNames by mutableStateOf(readMap("inputNames"))
         private set
 
@@ -117,6 +134,7 @@ class Store private constructor(private val context: Context) {
             addAction(Intent.ACTION_PACKAGE_CHANGED)
             addDataScheme("package")
         }
+        loadArt()
         context.registerReceiver(changes, filter, Context.RECEIVER_NOT_EXPORTED)
         refresh()
     }
@@ -151,9 +169,92 @@ class Store private constructor(private val context: Context) {
 
     fun recordOpened(id: String) {
         opened = (listOf(id to System.currentTimeMillis()) + opened.filter { it.first != id }).take(12)
+        saveOpened()
+    }
+
+    private fun saveOpened() {
         val json = JSONArray()
         opened.forEach { (app, at) -> json.put(JSONObject().put("id", app).put("at", at)) }
         prefs.edit { putString("opened", json.toString()) }
+    }
+
+    fun recordWatched(now: List<Playing>) {
+        now.filter { it.app !in hidden }.forEach { p ->
+            val before = watched.find { it.app == p.app }
+            val sameTitle = before?.title == p.title
+            if (!sameTitle) dropArt(p.app)
+            if (p.art != null && p.app !in art) keepArt(p.app, p.title, p.art)
+            // A paused video is not watched again each time it is seen here.
+            if (sameTitle && before?.progress == p.progress) return@forEach
+            val entry = Watched(p.app, p.title, p.progress ?: before?.progress?.takeIf { sameTitle }, System.currentTimeMillis())
+            watched = listOf(entry) + watched.filter { it.app != p.app }
+            watched.drop(MOST_WATCHED).forEach { dropArt(it.app) }
+            watched = watched.take(MOST_WATCHED)
+            saveWatched()
+        }
+    }
+
+    /** Takes an app out of Continue watching until it is used again. */
+    fun forget(id: String) {
+        dropArt(id)
+        watched = watched.filter { it.app != id }
+        saveWatched()
+        opened = opened.filter { it.first != id }
+        saveOpened()
+    }
+
+    /** Apps need a moment to come back before they listen. Runs here because Home may be gone by then. */
+    fun continueSoon(id: String, title: String) {
+        scope.launch {
+            repeat(5) {
+                delay(1_500)
+                if (context.continuePlaying(id, title)) return@launch
+            }
+        }
+    }
+
+    private fun saveWatched() {
+        val json = JSONArray()
+        watched.forEach { json.put(JSONObject().put("id", it.app).put("title", it.title).put("at", it.at).apply { if (it.progress != null) put("progress", it.progress.toDouble()) }) }
+        prefs.edit { putString("watched", json.toString()) }
+    }
+
+    private fun readWatched(): List<Watched> = runCatching {
+        JSONArray(prefs.getString("watched", "[]")).let { a ->
+            List(a.length()) { i ->
+                a.getJSONObject(i).run { Watched(getString("id"), getString("title"), if (has("progress")) getDouble("progress").toFloat() else null, getLong("at")) }
+            }
+        }
+    }.getOrDefault(emptyList())
+
+    private fun dropArt(id: String) {
+        if (id in art) art = art - id
+        File(artFolder, id).delete()
+    }
+
+    private fun keepArt(id: String, title: String, full: Bitmap) {
+        scope.launch {
+            val small = withContext(Dispatchers.IO) { runCatching { full.shrunk() }.getOrNull() } ?: return@launch
+            if (id in art || watched.none { it.app == id && it.title == title }) return@launch
+            art = art + (id to small.asImageBitmap())
+            withContext(Dispatchers.IO) {
+                runCatching {
+                    artFolder.mkdirs()
+                    File(artFolder, id).outputStream().use { small.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+                }
+            }
+        }
+    }
+
+    private fun loadArt() {
+        val ids = watched.map { it.app }
+        scope.launch {
+            val options = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.RGB_565 }
+            val saved = withContext(Dispatchers.IO) {
+                ids.mapNotNull { id -> BitmapFactory.decodeFile(File(artFolder, id).path, options)?.let { id to it.asImageBitmap() } }
+            }
+            art = saved.toMap() + art
+        }
     }
 
     /** An empty [name] brings back the TV's own name. */
@@ -261,12 +362,21 @@ class Store private constructor(private val context: Context) {
     }.getOrDefault(emptyList())
 
     companion object {
+        private const val MOST_WATCHED = 6
+
         @SuppressLint("StaticFieldLeak") // Holds the application context, which lives as long as the process.
         private var instance: Store? = null
 
         /** Call on the main thread. */
         fun get(context: Context) = instance ?: Store(context.applicationContext).also { instance = it }
     }
+}
+
+/** At most 480 by 270, without transparency: about 250 KB in memory. */
+private fun Bitmap.shrunk(): Bitmap {
+    val plain = if (config == Bitmap.Config.HARDWARE) copy(Bitmap.Config.ARGB_8888, false) else this
+    val k = minOf(480f / width, 270f / height, 1f)
+    return plain.scale((width * k).toInt().coerceAtLeast(1), (height * k).toInt().coerceAtLeast(1)).copy(Bitmap.Config.RGB_565, false)
 }
 
 /** The most common strong color in a 32 by 32 [icon] as hue, saturation and value, or null if it is all greys. */

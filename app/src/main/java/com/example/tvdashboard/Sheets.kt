@@ -266,6 +266,9 @@ fun AppOptions(ui: Ui, app: App) {
                 }
                 if (hidden) Option("Show again", Icon.Plus, ui, "hide") { store.setHidden(app.id, false); ui.close() }
                 else Option("Hide", Icon.Hide, ui, "hide", note = "Find it under All apps") { store.setHidden(app.id, true); ui.close() }
+                if (store.watched.any { it.app == app.id } || store.opened.any { it.first == app.id }) {
+                    Option("Remove from Continue watching", Icon.Trash, ui, "forget") { store.forget(app.id); ui.close() }
+                }
                 Option("App info", Icon.Info, ui, "info") {
                     ui.close()
                     ui.host.start("App info", Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", app.id, null)))

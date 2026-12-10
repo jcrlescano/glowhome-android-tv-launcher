@@ -149,6 +149,7 @@ class MainActivity : ComponentActivity() {
                 launch { watchClock() }
                 while (true) {
                     ui.playing = withContext(Dispatchers.Default) { nowPlaying() }
+                    ui.playing?.let { ui.store.recordWatched(it) }
                     delay(5_000)
                 }
             }
@@ -212,6 +213,12 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         ui.store.lastFocus = ui.home.last
+    }
+
+    /** Opens an app, and presses play if it comes back paused on [title]. */
+    fun resume(id: String, title: String?) {
+        open(id)
+        if (title != null) ui.store.continueSoon(id, title)
     }
 
     /** Opens an app by its package. */

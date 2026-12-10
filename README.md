@@ -15,13 +15,14 @@ Screenshots from a Xiaomi MiTV-MZTU0:
 | **Home, dark** ![Home on the TV, dark](docs/tv/home-dark.png) | **Home, light** ![Home on the TV, light](docs/tv/home-light.png) |
 | **All apps** ![All apps on the TV](docs/tv/all-apps.png) | **Arrange favorites** ![Arrange favorites on the TV](docs/tv/arrange.png) |
 | **Quick settings** ![Quick settings on the TV](docs/tv/quick-settings.png) | **Screensaver** ![Screensaver on the TV](docs/tv/screensaver.png) |
+| **Continue watching** ![Continue watching on the TV](docs/tv/continue-watching.png) | |
 
 On that TV, Glowhome and its Home button helper used about 41 MB of memory, and Google's launcher about 75 MB (PSS, one measurement).
 
 ## Features
 
 - **Favorites first.** Home opens on your favorite apps. Hold OK on one to move, remove, hide or uninstall it.
-- **Continue watching.** Shows what is playing or paused in apps that share it, then the apps you opened recently.
+- **Continue watching.** Shows the title, picture and position of the last video in apps that share them, then the apps you opened recently.
 - **All apps, A to Z.** New apps appear on their own, with a tile color taken from their icon.
 - **Search.** Find an app, or send your words to Google TV, YouTube or Google Play.
 - **Inputs.** Switch to an HDMI port and give it your own name. Shows whether it has a signal, on TVs that report it.
@@ -103,16 +104,27 @@ The helper handles only the Home key. It runs in its own small process, so the b
 
 Android has no way for a launcher to read every app's watch history, so this row has two sources:
 
-1. **What is playing now or paused**, with a title and progress, from apps that share a media session. This needs notification access, which you can open from **Quick settings > Show what's playing**. Some TVs do not offer that setting.
+1. **The last video in each app**, with its title, picture and position, from apps that share a media session. This needs notification access, which you can open from **Quick settings > Show what's playing**. Some TVs do not offer that setting.
 2. **Apps you opened from Glowhome** in the last week. These show the app and the day, not a title.
 
-Some apps share no title at all. Those appear only as recently opened. Glowhome uses notification access only to read media sessions and does not read your notifications.
+OK brings the app back to the front. Glowhome cannot open an exact video, because apps do not share a link to it. What happens next is up to the app. This is what YouTube did in testing:
+
+| When you left YouTube | What OK does |
+|---|---|
+| The video was playing | Carries on with the same video |
+| The video was paused | Shows the same video, paused. Press OK to play |
+| YouTube has closed since | Opens YouTube's home page, where the video was first in the list |
+
+Some apps share no title at all. Those appear only as recently opened.
+
+Titles and pictures are saved on the TV and go nowhere else. To delete one, hold OK on it and choose **Remove from Continue watching**. Hidden apps are not recorded. Glowhome uses notification access only for media sessions and does not read your notifications.
 
 ## Differences from the design
 
 - Wi-Fi shows "Connected" and not the network's name, because Android asks for location permission to read it.
 - Picture opens the TV's own screen. Picture modes differ for each TV maker.
 - Inputs shows "Signal" or "No signal" only when the TV reports it. The Xiaomi MiTV-MZTU0 does not.
+- Favorites always say "Open". Resume is in Continue watching.
 - New apps go to All apps. You choose which ones become favorites.
 
 ## Permissions
@@ -123,7 +135,7 @@ Some apps share no title at all. Those appear only as recently opened. Glowhome 
 | Network state | Shows whether the TV is connected |
 | Request delete packages | Opens the TV's own uninstall confirmation |
 | Accessibility service (optional) | The Home button |
-| Notification access (optional) | Titles in Continue watching |
+| Notification access (optional) | Titles and pictures in Continue watching |
 
 ## Using it on another TV
 
@@ -159,7 +171,7 @@ Everything is in `app/src/main/java/com/example/tvdashboard`. The package keeps 
 | `Sheets.kt` | Quick settings, App options, Rename |
 | `Look.kt` | Colors, text, icons, the glow, focus and tiles |
 | `Store.kt` | The app list and saved choices |
-| `NowPlaying.kt` | Reads media sessions for Continue watching |
+| `NowPlaying.kt` | Follows media sessions for Continue watching |
 | `HomeButtonService.kt` | The Home button helper |
 
 Check a change with:
